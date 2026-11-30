@@ -36,6 +36,11 @@ protected:
 	
 public:
 	
+	const FGameplayTagContainer& GetBlockedTags() const
+	{
+		return BlockedTags;
+	}
+	
 	UFUNCTION(BlueprintCallable)
 	URogueActionSystemComponent* GetOwningComponent() const;
 	

@@ -26,6 +26,8 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnAttributeChanged, FGameplayTag /*Attri
 // Blueprint delegate
 DECLARE_DYNAMIC_DELEGATE_ThreeParams(FOnAttributeDynamicChanged, FGameplayTag, AttributeTag, float, NewAttributeValue, float, OldAttributeValue);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnGameplayTagCountChanged, FGameplayTag, UpdateTag, int32, NewCount);
+
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent), HideCategories=(Navigation, Cooking, Tags))
 class ACTIONROGUELIKE_API URogueActionSystemComponent : public UActorComponent
@@ -63,9 +65,22 @@ public:
 	
 	void RemoveAction(URogueAction* ActionToRemove);
 	
-	FGameplayTagContainer ActiveGameplayTags;
+	void AppendActiveTags(FGameplayTagContainer NewTags);
+	
+	void RemoveActiveTags(FGameplayTagContainer TagsToRemove);
+	
+	UPROPERTY(BlueprintAssignable)
+	FOnGameplayTagCountChanged GameplayTagUpdated;
 
+	const FGameplayTagContainer& GetActiveTags() const
+	{
+		return ActiveGameplayTags;
+	}
 protected:
+	
+	FGameplayTagContainer ActiveGameplayTags;
+	
+	void CheckAgainstBlockedTags(const FGameplayTagContainer NewTags);
 	
 	UPROPERTY(EditAnywhere, Instanced, NoClear, Category=ActionSystem)
 	TObjectPtr<URogueAttributeSet> Attributes;

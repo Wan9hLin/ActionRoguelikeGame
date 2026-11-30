@@ -11,16 +11,28 @@ void URogueAnimInstance::NativeInitializeAnimation()
 	Super::NativeInitializeAnimation();
 	
 	ActionComp = GetOwningActor()->FindComponentByClass<URogueActionSystemComponent>();
+	
+	
 }
 
-void URogueAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
+void URogueAnimInstance::NativeBeginPlay()
 {
-	Super::NativeUpdateAnimation(DeltaSeconds);
+	Super::NativeBeginPlay();
 	
-	if (ActionComp)
+	ActionComp->GameplayTagUpdated.AddDynamic(this, &ThisClass::OnTagUpdated);
+}
+
+void URogueAnimInstance::OnTagUpdated(FGameplayTag UpdatedTag, int32 NewCount)
+{
+	bool bWasAdded = NewCount > 0;
+	
+	if (UpdatedTag == SharedGameplayTag::StatusEffect_Sprinting)
 	{
-		// @todo: update to delegates from action systems
-		bIsSprinting = ActionComp->ActiveGameplayTags.HasTag(SharedGameplayTag::StatusEffect_Sprinting);
-		bIsStunned = ActionComp->ActiveGameplayTags.HasTag(SharedGameplayTag::StatusEffect_Stunned);
+		bIsSprinting = bWasAdded;
+	}
+	else if (UpdatedTag == SharedGameplayTag::StatusEffect_Stunned)
+	{
+		bIsStunned = bWasAdded;
 	}
 }
+
