@@ -26,11 +26,11 @@ void URogueAnimInstance::OnTagUpdated(FGameplayTag UpdatedTag, int32 NewCount)
 {
 	bool bWasAdded = NewCount > 0;
 	
-	if (UpdatedTag == SharedGameplayTag::StatusEffect_Sprinting)
+	if (UpdatedTag.MatchesTag(SharedGameplayTag::StatusEffect_Sprinting))
 	{
 		bIsSprinting = bWasAdded;
 	}
-	else if (UpdatedTag == SharedGameplayTag::StatusEffect_Stunned)
+	else if (UpdatedTag.MatchesTag(SharedGameplayTag::StatusEffect_Stunned))
 	{
 		bIsStunned = bWasAdded;
 	}
