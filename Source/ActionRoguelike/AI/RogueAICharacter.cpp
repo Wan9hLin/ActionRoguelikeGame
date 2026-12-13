@@ -3,9 +3,12 @@
 
 #include "RogueAICharacter.h"
 
+#include "AIController.h"
+#include "BrainComponent.h"
 #include "SharedGameplayTag.h"
 #include "ActionSystem/RogueActionSystemComponent.h"
 #include "ActionSystem/RogueAttributeSet.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 
 ARogueAICharacter::ARogueAICharacter()
@@ -19,6 +22,8 @@ void ARogueAICharacter::PostInitializeComponents()
 	Super::PostInitializeComponents();
 	
 	GetMesh()->SetOverlayMaterialMaxDrawDistance(1);
+	
+	ActionSystemComponent->GameplayTagUpdated.AddDynamic(this, &ThisClass::OnGameplayTagUpdated);
 }
 
 float ARogueAICharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
@@ -41,4 +46,35 @@ float ARogueAICharacter::TakeDamage(float DamageAmount, struct FDamageEvent cons
 	return ActualDamage;
 }
 
-
+void ARogueAICharacter::OnGameplayTagUpdated(FGameplayTag UpdateTag, int32 NewCount)
+{
+	if (!UpdateTag.MatchesTag(SharedGameplayTag::StatusEffect_Stunned))
+	{
+		return;
+	}
+	
+	const bool bWasAdded = NewCount > 0;
+	
+	GetCharacterMovement()->SetMovementMode(bWasAdded ? MOVE_None : MOVE_Walking);
+	
+	if (AAIController* AIC = Cast<AAIController>(GetController()))
+	{
+		if (UBrainComponent* Brain = AIC->GetBrainComponent())
+		{
+			if (bWasAdded)
+			{
+				Brain->PauseLogic(TEXT("StunApplied"));
+			}
+			else
+			{
+				Brain->ResumeLogic(TEXT("StunRemoved"));
+			}
+		}
+	}
+	
+	// Animation
+	if (bWasAdded)
+	{
+		PlayAnimMontage(StunnedAnimation);
+	}
+}

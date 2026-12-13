@@ -69,10 +69,25 @@ void URogueActionSystemComponent::BeginPlay()
 
 void URogueActionSystemComponent::GrantAction(TSubclassOf<URogueAction> NewActionClass)
 {
+	const bool bIsEffectClass = NewActionClass->IsChildOf(URogueActionEffect::StaticClass());
+	if (bIsEffectClass)
+	{
+		// Find existing debuff by class, you could have different 'stacking behavior' eg. allowing one debuff class PER instigator
+		// Note: Buffs and Actions may desire their own individual arrays when expanding on the Action System
+		for (URogueAction* Action : Actions)
+		{
+			if (Action->GetClass() == NewActionClass)
+			{
+				CastChecked<URogueActionEffect>(Action)->IncrementStackSize();
+				return;
+			}
+		}
+	}
+	
 	URogueAction* NewAction = NewObject<URogueAction>(this, NewActionClass);
 	Actions.Add(NewAction);
 	
-	if (NewAction->IsA(URogueActionEffect::StaticClass()))
+	if (bIsEffectClass)
 	{
 		// Sanity check that buffs are allowed to run. we do not handle this case yet
 		ensureMsgf(NewAction->CanStart(), TEXT("Effect can not start CanStart returns FALSE. Case not handled."));

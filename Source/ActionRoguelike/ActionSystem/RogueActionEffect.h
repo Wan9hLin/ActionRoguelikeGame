@@ -18,10 +18,30 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category="Effect")
 	float Duration = 0.0f;
 	
+	/* Time between 'ticks' to apply effect */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Effect")
+	float Period = 0.0f;
+	
+	/* Adding the same Effect multiple times instead increases the stack size. Can be used to amplify certain effects. 
+	 * Resets effect duration unless bResetDurationOnStackIncrease is false  */
+	UPROPERTY(Transient, BlueprintReadOnly, Category="Effect")
+	int32 StackCount = 1;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Effect")
+	bool bResetDurationOnStackIncrease = true;
+	
 	FTimerHandle DurationHandle;
+	FTimerHandle PeriodHandle;
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Effect")
+	void ExecutePeriodicEffect();
+	
+	void ResetDuration();
 	
 public:
 	virtual void StrartAction_Implementation() override;
 	
 	virtual void StopAction_Implementation() override;
+	
+	void IncrementStackSize();
 };

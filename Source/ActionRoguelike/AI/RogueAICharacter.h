@@ -2,10 +2,12 @@
 
 #pragma once
 
+#include "GameplayTagContainer.h"
 #include "GameFramework/Character.h"
 #include "RogueAICharacter.generated.h"
 
 class URogueActionSystemComponent;
+class UAnimMontage;
 
 UCLASS()
 class ACTIONROGUELIKE_API ARogueAICharacter : public ACharacter
@@ -15,6 +17,12 @@ class ACTIONROGUELIKE_API ARogueAICharacter : public ACharacter
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	TObjectPtr<URogueActionSystemComponent> ActionSystemComponent;
+	
+	UPROPERTY(EditDefaultsOnly, Category="Animation")
+	TObjectPtr<UAnimMontage> StunnedAnimation;
+	
+	UFUNCTION()
+	void OnGameplayTagUpdated(FGameplayTag UpdateTag, int32 NewCount);
 	
 public:
 

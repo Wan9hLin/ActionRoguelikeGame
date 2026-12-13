@@ -2,7 +2,8 @@
 
 
 #include "RogueProjectileMagic.h"
-
+#include "ActionSystem/RogueActionEffect.h"
+#include "ActionSystem/RogueActionSystemComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -25,6 +26,16 @@ void ARogueProjectileMagic::OnActorHit(UPrimitiveComponent* HitComponent, AActor
 	
 	UGameplayStatics::ApplyPointDamage(OtherActor, 10.f, HitFromDirection, Hit,  GetInstigatorController(),
 	this, DmgTypeClass);
+	
+	if (EffectOnHit && OtherActor)
+	{
+		URogueActionSystemComponent* ActionComp = OtherActor->FindComponentByClass<URogueActionSystemComponent>();
+		// Not everything will have one
+		if (ActionComp)
+		{
+			ActionComp->GrantAction(EffectOnHit);	
+		}
+	}
 }
 
 
