@@ -100,6 +100,10 @@ void URogueActionSystemComponent::RemoveAction(URogueAction* ActionToRemove)
 {
 	int32 RemoveCount = Actions.RemoveSingle(ActionToRemove);
 	ensure(RemoveCount == 1);
+	
+	UE_LOG(LogGame, Verbose, TEXT("Removed Action %s from %s"), *GetNameSafe(ActionToRemove), *GetNameSafe(GetOwner()));
+	
+	ActionToRemove->MarkAsGarbage();
 }
 
 void URogueActionSystemComponent::AppendActiveTags(FGameplayTagContainer NewTags)
