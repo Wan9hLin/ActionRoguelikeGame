@@ -9,8 +9,24 @@
 
 bool URogueGameplayStatics::IsFullHealth(URogueActionSystemComponent* ActionComp)
 {
-	FRogueAttribute* Health = ActionComp->GetAttribute(SharedGameplayTag::Attribute_Health);
-	FRogueAttribute* HealthMax = ActionComp->GetAttribute(SharedGameplayTag::Attribute_HealthMax);
+	if (ActionComp)
+	{
+		FRogueAttribute* Health = ActionComp->GetAttribute(SharedGameplayTag::Attribute_Health);
+		FRogueAttribute* HealthMax = ActionComp->GetAttribute(SharedGameplayTag::Attribute_HealthMax);
+        	
+		return FMath::IsNearlyEqual(Health->GetValue(), HealthMax->GetValue());
+	}
 	
-	return FMath::IsNearlyEqual(Health->GetValue(), HealthMax->GetValue());
+	return false;
+}
+
+bool URogueGameplayStatics::IsAlive(AActor* ActorToCheck)
+{
+	if (ActorToCheck)
+	{
+		URogueActionSystemComponent* ActionComp = ActorToCheck->FindComponentByClass<URogueActionSystemComponent>();
+		return ActionComp->GetAttributeValue(SharedGameplayTag::Attribute_Health) > 0.0f;
+	}
+	
+	return false;
 }
