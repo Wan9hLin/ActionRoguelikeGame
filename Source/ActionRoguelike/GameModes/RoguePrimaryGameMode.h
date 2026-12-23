@@ -6,6 +6,7 @@
 #include "Core/RogueGameMode.h"
 #include "RoguePrimaryGameMode.generated.h"
 
+struct FMonsterSpawnData;
 struct FEnvQueryResult;
 class UEnvQuery;
 
@@ -22,7 +23,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category="Spawn System")
 	TObjectPtr<UEnvQuery> SpawnLocationQuery;
 	
-	void SpawnQueryCompleted(TSharedPtr<FEnvQueryResult> QueryResult);
+	UPROPERTY(EditDefaultsOnly, Category="Spawn System")
+	TObjectPtr<UDataTable> MonsterSpawnTable;
+	
+	void SpawnQueryCompleted(TSharedPtr<FEnvQueryResult> QueryResult, FMonsterSpawnData* SelectedMonster);
+	
+	void OnMonsterClassLoaded(const FSoftObjectPath& LoadedObjectPath, UObject* LoadedObject, FVector SpawnLocation, FMonsterSpawnData* SelectedMonster);
 	
 public:	
 	virtual void Tick(float DeltaSeconds) override;

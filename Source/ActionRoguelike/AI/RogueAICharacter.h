@@ -9,7 +9,7 @@
 class URogueActionSystemComponent;
 class UAnimMontage;
 
-UCLASS()
+UCLASS(Abstract)
 class ACTIONROGUELIKE_API ARogueAICharacter : public ACharacter
 {
 	GENERATED_BODY()
