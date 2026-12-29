@@ -2,12 +2,13 @@
 
 #pragma once
 
-#include "GameplayTagContainer.h"
+#include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "RogueAICharacter.generated.h"
 
+struct FGameplayTag;
+class URogueMonsterData;
 class URogueActionSystemComponent;
-class UAnimMontage;
 
 UCLASS(Abstract)
 class ACTIONROGUELIKE_API ARogueAICharacter : public ACharacter
@@ -24,7 +25,26 @@ protected:
 	UFUNCTION()
 	void OnGameplayTagUpdated(FGameplayTag UpdateTag, int32 NewCount);
 	
+	UPROPERTY(Transient)
+	TObjectPtr<URogueMonsterData> MonsterData;
+	
 public:
+	
+	URogueActionSystemComponent* GetActionSystemComponent() const
+	{
+		return ActionSystemComponent;
+	}
+	
+	URogueMonsterData* GetMonsterData() const
+	{
+		return MonsterData;
+	}
+	
+	void SetMonsterData(URogueMonsterData* NewMonsterData)
+	{
+		check(MonsterData == nullptr);
+		MonsterData = NewMonsterData;
+	}
 
 	ARogueAICharacter();
 	
