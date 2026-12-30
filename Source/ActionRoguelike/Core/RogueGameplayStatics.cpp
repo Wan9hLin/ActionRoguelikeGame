@@ -9,7 +9,7 @@
 
 bool URogueGameplayStatics::IsFullHealth(URogueActionSystemComponent* ActionComp)
 {
-	if (ActionComp)
+	if (IsValid(ActionComp))
 	{
 		FRogueAttribute* Health = ActionComp->GetAttribute(SharedGameplayTag::Attribute_Health);
 		FRogueAttribute* HealthMax = ActionComp->GetAttribute(SharedGameplayTag::Attribute_HealthMax);
@@ -22,7 +22,7 @@ bool URogueGameplayStatics::IsFullHealth(URogueActionSystemComponent* ActionComp
 
 bool URogueGameplayStatics::IsAlive(AActor* ActorToCheck)
 {
-	if (ActorToCheck)
+	if (IsValid(ActorToCheck))
 	{
 		URogueActionSystemComponent* ActionComp = ActorToCheck->FindComponentByClass<URogueActionSystemComponent>();
 		return ActionComp->GetAttributeValue(SharedGameplayTag::Attribute_Health) > 0.0f;
