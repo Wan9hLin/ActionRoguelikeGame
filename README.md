@@ -2,11 +2,11 @@
 
 A personal third-person action gameplay prototype developed with Unreal Engine 5.6, C++, and Blueprints.
 
-The project brings together a reusable action framework with timed buffs and debuffs, attributes and resource consumption, projectile abilities, enemy AI, world interactions, and a data-oriented pickup system built to handle thousands of instances. C++ handles core gameplay behavior, while Blueprints configure abilities and presentation.
+The project brings together a reusable action framework with timed buffs and debuffs, attributes and resource consumption, projectile abilities, enemy AI, a director-based enemy spawn system, world interactions, and a data-oriented pickup system built to handle thousands of instances. C++ handles core gameplay behavior, while Blueprints configure abilities and presentation.
 
-**Stack:** Unreal Engine 5.6 · C++ · Blueprints · Enhanced Input · Gameplay Tags · Behavior Trees / Blackboard · EQS · Niagara · MetaSounds · Instanced Static Meshes · Unreal Insights
+**Stack:** Unreal Engine 5.6 · C++ · Blueprints · Enhanced Input · Gameplay Tags · Behavior Trees / Blackboard · EQS · DataTables / Data Assets · Niagara · MetaSounds · Instanced Static Meshes · Unreal Insights
 
-**Status:** In active development. The latest milestone adds buffs and debuffs to the action framework: timed, periodic, and stackable effects that communicate through Gameplay Tag events, including burning damage over time and stuns triggered by burst damage.
+**Status:** In active development. The latest milestone adds an enemy spawn system: directors earn credits over time and spend them on weighted random picks from a DataTable, EQS finds reachable spawn points around living players, and Data Assets define what each monster is.
 
 ## Gameplay
 
@@ -15,6 +15,7 @@ The project brings together a reusable action framework with timed buffs and deb
 - **Buffs and debuffs:** the magic projectile sets its target on fire, dealing damage every second for three seconds; each extra hit adds a stack that multiplies the damage and refreshes the duration. Minions fire the same projectile, so the player can burn too. Ranged minions are stunned for 2.5 seconds when hits less than a second apart add up to 20 damage: they stop moving, their Behavior Tree pauses, and a stun animation plays. The player can be stunned by a test zone in the map: movement stops, sprinting is cancelled and other actions are blocked, a stun animation and sound play, and a sound mix modifier changes the game's audio until the stun wears off.
 - **Attributes and resources:** health, maximum health, movement speed, a speed multiplier, and Rage gained from receiving damage. Actions can require and consume attribute resources. Attribute values are edited per Blueprint, with C++ defaults for players and monsters.
 - **Enemy AI:** Behavior Tree / Blackboard assets with C++ ranged-attack tasks, distance and line-of-sight checks, a custom EQS target context, and a low-health branch where enemies flee and heal themselves.
+- **Enemy spawning:** ranged minions spawn during play at reachable points 15–30 m from the player. The spawn budget grows over the first minute, and a population cap (five by default) limits how many are alive at once.
 - **World interactions:** target selection weighted by distance and view direction, an interaction interface, animated chests, explosive physics barrels, and a lever that spawns a batch of coins.
 - **Coin pickups:** thousands of coins placed at random points on the NavMesh and collected by walking close to them, with a MetaSounds pickup sound.
 - **Feedback and UI:** casting animations, Niagara effects, audio, a hit-flash overlay on damaged characters, a crosshair, and a health widget.
@@ -30,10 +31,12 @@ The project brings together a reusable action framework with timed buffs and deb
 | Projectile casting | Animation/effect timing, camera-to-muzzle aim adjustment, configurable projectile classes, and an on-hit effect granted to any target that has an action component | [RogueAction_ProjectileAttack](Source/ActionRoguelike/ActionSystem/RogueAction_ProjectileAttack.cpp), [projectile implementations](Source/ActionRoguelike/Projectiles) |
 | Animation | A C++ `UAnimInstance` base class that subscribes to Gameplay Tag change events, instead of polling every frame, to drive sprint and stunned states in the Animation Blueprint | [RogueAnimInstance](Source/ActionRoguelike/Animation/RogueAnimInstance.cpp) |
 | Hit feedback | An overlay material driven by Custom Primitive Data: C++ writes the hit time once, and the material computes the fade on the GPU | [RoguePlayerCharacter](Source/ActionRoguelike/Player/RoguePlayerCharacter.cpp), [RogueAICharacter](Source/ActionRoguelike/AI/RogueAICharacter.cpp) |
-| Enemy behavior | Blackboard target data, a range/line-of-sight service, ranged attacks, a low-health decorator, EQS context provision, and a stun reaction that disables movement, pauses the Behavior Tree through its `UBrainComponent`, and plays a montage | [AI source](Source/ActionRoguelike/AI), [RogueAICharacter](Source/ActionRoguelike/AI/RogueAICharacter.cpp), [AI assets](Content/ActionRoguelike/AI) |
+| Enemy behavior | Blackboard target data, a range/line-of-sight service, ranged attacks, a low-health decorator, EQS context provision, and a stun reaction that disables movement, pauses the Behavior Tree through its `UBrainComponent`, and plays a montage | [AI source](Source/ActionRoguelike/AI), [RogueAICharacter](Source/ActionRoguelike/AI/RogueAICharacter.cpp), [EQS contexts](Source/ActionRoguelike/EQS), [AI assets](Content/ActionRoguelike/AI) |
+| Enemy spawning | GameMode-driven spawn directors, each with its own credit curve, timing, DataTable, and seeded `FRandomStream`; weighted monster selection; asynchronous EQS location queries with a custom living-players context; soft-referenced monster Data Assets loaded on demand; and deferred spawning, so a monster has its data before `BeginPlay`. The GameInstance tracks living monsters through weak pointers to enforce the population cap | [RoguePrimaryGameMode](Source/ActionRoguelike/GameModes/RoguePrimaryGameMode.cpp), [spawn data structs](Source/ActionRoguelike/RogueGameTypes.h), [RogueMonsterData](Source/ActionRoguelike/AI/RogueMonsterData.h), [RogueGameInstance](Source/ActionRoguelike/Core/RogueGameInstance.h) |
 | Interaction | Collision queries, weighted target selection, and C++/Blueprint interface dispatch | [RogueInteractionComponent](Source/ActionRoguelike/Player/RogueInteractionComponent.cpp), [RogueInteractionInterface](Source/ActionRoguelike/Core/RogueInteractionInterface.h) |
 | Data-oriented pickups | A `UTickableWorldSubsystem` that stores coins in parallel arrays instead of actors, a cache-friendly distance pass, batched Instanced Static Mesh updates with stable instance IDs, and a single MetaSound driven by a trigger parameter | [RogueCoinPickupSubsystem](Source/ActionRoguelike/Pickup/RogueCoinPickupSubsystem.cpp) |
 | Project settings | A `UDeveloperSettings` class exposed in Project Settings, with soft asset references that load asynchronously | [RogueDeveloperSettings](Source/ActionRoguelike/Core/RogueDeveloperSettings.h) |
+| Debugging & tuning | Console variables for the population cap, spawning, and debug drawing; on-screen credits and timers per director; spawn locations recorded in the Visual Logger; and `ClampMin` / `TitleProperty` specifiers that keep designer-edited data valid and readable | [RoguePrimaryGameMode](Source/ActionRoguelike/GameModes/RoguePrimaryGameMode.cpp), [RogueGameTypes](Source/ActionRoguelike/RogueGameTypes.h) |
 
 ### How the systems connect
 
@@ -42,6 +45,8 @@ The character forwards ability input to `URogueActionSystemComponent`. The compo
 The same component owns an AttributeSet and routes attribute changes through a shared API. Each `FRogueAttribute` evaluates to `Base + Modifier`; the AttributeSet applies rules such as health clamping and synchronizing movement speed. Native and Blueprint listeners then receive the attribute tag and old/new values.
 
 Buffs and debuffs are actions too. `GrantAction` starts an effect immediately; if the owner already has an effect of that class, it adds a stack to the existing effect instead of creating a second instance. While active, effects grant Gameplay Tags, and the component broadcasts every tag change through `GameplayTagUpdated`. The AnimInstance, the player Blueprint, and the AI character react to those events instead of polling, and a newly granted tag also stops any running action that lists it as blocked.
+
+Enemy spawning runs in the GameMode. Each director earns credits from a curve, and when its timer is up it picks a DataTable row by weight. If it can afford that monster, it pays the cost and starts an EQS query for a location; if not, it waits for the next wave. The monster's Data Asset then loads asynchronously, and the monster is spawned, given its data, and granted the actions listed in the asset. Every director's random stream is derived from one global seed, so the order of picks is repeatable between runs.
 
 Coins are not actors. `URogueCoinPickupSubsystem` stores their locations, amounts, and mesh instance IDs in parallel arrays and renders all of them with one Instanced Static Mesh. Each tick it checks distances against the coin locations, collects the coins in range, removes them from every array and from the mesh, and triggers the pickup sound once for that frame.
 
@@ -54,6 +59,8 @@ Projectile hit → GrantAction(EffectOnHit) → new effect, or +1 stack and refr
 Effect timers → periodic tick → ApplyDamage(damage × stacks); duration ends → remove + MarkAsGarbage
 Health change → Overwhelm (hits < 1 s apart are summed) → ≥ 20 damage → GrantAction(StunMonster)
 StatusEffect.Stunned added → GameplayTagUpdated → MOVE_None + Behavior Tree paused + stun montage
+Director timer → weighted DataTable pick → pay SpawnCost → EQS location query → LoadAsync(MonsterData)
+MonsterData loaded → SpawnActorDeferred → SetMonsterData → FinishSpawningActor (BeginPlay) → GrantAction(Actions)
 Lever → SpawnCoins → AddCoinPickups → arrays + ISM instances (batched)
 Tick → distance pass over CoinLocations → remove picked-up coins → MetaSound trigger
 ```
@@ -105,14 +112,28 @@ The default keyboard/mouse bindings are configured in [IMC_DefaultPlayer](Conten
 | Q | Teleport projectile |
 | E | Interact (chests, levers) |
 
-Rage starts at zero and is gained by taking damage. Build up Rage before trying the black hole ability. To try the coin pickups, interact with the coin lever in the test map and walk through the coins it spawns. To try the status effects, hit a ranged minion with the magic projectile to set it on fire, keep hitting it in quick succession to stun it, or walk into the stun test zone.
+Rage starts at zero and is gained by taking damage. Build up Rage before trying the black hole ability. To try the coin pickups, interact with the coin lever in the test map and walk through the coins it spawns. Ranged minions spawn around you as you play; the first one appears after about 12 seconds. To try the status effects, hit a minion with the magic projectile to set it on fire, keep hitting it in quick succession to stun it, or walk into the stun test zone.
+
+### Console variables
+
+Open the console with `~` while playing:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `game.BotLimit` | `5` | Maximum number of monsters alive at once |
+| `game.BotSpawningEnabled` | `true` | Set to `0` to stop new monsters from spawning |
+| `game.interaction.debugdrawing` | `false` | Set to `1` to show interaction candidates and their weights |
+| `game.projectile.debugdrawing` | `0` | Seconds to keep projectile aim-adjustment lines on screen |
 
 ## Current Progress
 
-Development has moved from the action and attribute framework through presentation polish (sprint animation, pooled VFX, MetaSounds audio, and hit reactions) and a data-oriented coin pickup system with profiling-driven optimizations to a buff/debuff system built on the action framework. Next up is an enemy spawn system using EQS, DataTables, spawn directors, and Data Assets.
+Development has moved from the action and attribute framework through presentation polish (sprint animation, pooled VFX, MetaSounds audio, and hit reactions), a data-oriented coin pickup system with profiling-driven optimizations, and a buff/debuff system built on the action framework, to a director-based enemy spawn system. Next up is AI Perception, including damage sensing and teams, followed by monster deaths with ragdolls.
 
 Known limitations:
 
+- Monsters do not die yet. At zero health they stay in the level and can still heal, so spawning stops once the population cap is reached.
+- The spawn table contains only the ranged minion so far, and the second director has no credit curve yet, so only the first one spawns monsters.
+- Failed spawn queries are not handled yet. When the player's health reaches zero there is no living player to spawn around, so directors spend credits on spawns that fail at the world origin.
 - Gameplay Tags are not reference-counted yet. If two different effects grant the same tag, the first one to end removes it for both.
 - The coin values picked up each frame are added up, but they are not yet credited to the player; that hookup is still a TODO.
 
